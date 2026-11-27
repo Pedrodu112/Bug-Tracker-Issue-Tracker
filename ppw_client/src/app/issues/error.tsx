@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import * as Sentry from '@sentry/nextjs';
+import Link from 'next/link';
 
 type IssuesErrorProps = {
   error: Error & { digest?: string };
@@ -9,15 +10,17 @@ type IssuesErrorProps = {
 };
 
 export default function IssuesError({ error, reset }: IssuesErrorProps) {
-  useEffect(() => {
+
     // Erros de servidor com digest já são enviados com stack trace pelo instrumentation.ts.
     // Erros originados no cliente são enviados diretamente por esta boundary.
-    if (!error.digest) {
+    useEffect(() => {
       Sentry.captureException(error, {
-        tags: { boundary: 'issues-error-boundary' },
+        tags: {
+          boundary: 'issues-error-boundary',
+          error_digest: error.digest ?? 'client',
+        },
       });
-    }
-  }, [error]);
+    }, [error]);
 
   return (
     <section className="card">
@@ -32,9 +35,9 @@ export default function IssuesError({ error, reset }: IssuesErrorProps) {
         <button className="button" type="button" onClick={() => reset()}>
           Tentar novamente
         </button>
-        <a className="button secondary" href="/issues">
-          Voltar para Issues
-        </a>
+        <Link className="button secondary" href="/issues">
+        Voltar para Issues
+        </Link>
       </div>
     </section>
   );
