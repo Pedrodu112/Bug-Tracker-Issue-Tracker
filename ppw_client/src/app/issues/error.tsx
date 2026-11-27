@@ -1,0 +1,41 @@
+'use client';
+
+import { useEffect } from 'react';
+import * as Sentry from '@sentry/nextjs';
+
+type IssuesErrorProps = {
+  error: Error & { digest?: string };
+  reset: () => void;
+};
+
+export default function IssuesError({ error, reset }: IssuesErrorProps) {
+  useEffect(() => {
+    // Erros de servidor com digest já são enviados com stack trace pelo instrumentation.ts.
+    // Erros originados no cliente são enviados diretamente por esta boundary.
+    if (!error.digest) {
+      Sentry.captureException(error, {
+        tags: { boundary: 'issues-error-boundary' },
+      });
+    }
+  }, [error]);
+
+  return (
+    <section className="card">
+      <p className="eyebrow">Falha no fluxo de trabalho</p>
+      <h1>Não foi possível carregar esta área</h1>
+      <p className="muted">
+        O IssueFlow encontrou uma falha inesperada ao processar esta tela.
+        O evento foi encaminhado para o monitoramento.
+      </p>
+      {error.digest && <p className="muted">Identificador técnico: {error.digest}</p>}
+      <div className="actions">
+        <button className="button" type="button" onClick={() => reset()}>
+          Tentar novamente
+        </button>
+        <a className="button secondary" href="/issues">
+          Voltar para Issues
+        </a>
+      </div>
+    </section>
+  );
+}
