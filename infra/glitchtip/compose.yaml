@@ -14,6 +14,7 @@ x-glitchtip-environment: &glitchtip-environment
   GRANIAN_WORKERS: "1"
   GLITCHTIP_ENABLE_UPTIME: "false"
   GLITCHTIP_ENABLE_LOGS: "false"
+  GLITCHTIP_EMBED_WORKER: "false"
   LOG_LEVEL: "WARNING"
 
 services:
@@ -95,7 +96,7 @@ services:
   web:
     image: glitchtip/glitchtip:6.2.6
     restart: unless-stopped
-    command: ./bin/start.sh
+    command: ./bin/run-granian.sh
     ports:
       - "0.0.0.0:8010:8000"
     environment:
