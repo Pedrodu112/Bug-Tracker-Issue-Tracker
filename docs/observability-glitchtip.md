@@ -6,7 +6,7 @@ Esta documentação cobre a infraestrutura de telemetria, integração do Next.j
 
 O Compose usa GlitchTip **6.2.6**, PostgreSQL **17** e Redis **7**. A rubrica pede explicitamente serviços Web e Worker separados. O GlitchTip 7.0 (lançado em 9 de novembro de 2026) unificou servidor, worker e scheduler em um único processo; por isso, a versão 6.2.6 é a escolha compatível com o requisito de avaliação.
 
-A porta externa do GlitchTip é **8010**, não 8000: o backend NestJS do IssueFlow já usa `localhost:8000`. A porta 8010 é publicada na interface de rede do notebook para permitir que o computador principal envie eventos pela LAN. Restrinja o acesso com o firewall à rede local/computador de desenvolvimento; PostgreSQL e Redis não publicam portas.
+A porta externa do GlitchTip é **8010**, não 8000: o backend NestJS do IssueFlow já usa `localhost:8000`. A porta é vinculada ao IP local do notebook (`192.168.0.101`) para permitir o acesso pela LAN sem escutar em todas as interfaces. O Compose também define `ALLOWED_HOSTS` para esse IP e localhost. Se o IP mudar, atualize `GLITCHTIP_DOMAIN`, `ALLOWED_HOSTS` e o mapeamento de porta antes de recriar o serviço. Não configure redirecionamento dessa porta no roteador; PostgreSQL e Redis não publicam portas.
 
 ## 1. Subir GlitchTip no WSL 2
 
