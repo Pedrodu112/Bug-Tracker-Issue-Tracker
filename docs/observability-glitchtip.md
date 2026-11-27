@@ -146,7 +146,7 @@ O Compose foi dimensionado para o notebook de avaliação (4 GB de RAM reconheci
 O total máximo simultâneo dos quatro serviços permanentes é de 1.664 MiB. A migração é um container temporário e termina antes de Web e Worker iniciarem.
 
 Outras reduções aplicadas:
-- GlitchTip usa concorrência de tarefas 1, pool PostgreSQL de 2 conexões e um processo Web.
+- GlitchTip usa concorrência de tarefas 1, pool PostgreSQL de 2 conexões, um processo Web (`run-granian.sh`) e um Worker separado (`run-worker.sh`); o worker embutido no Web é explicitamente desativado.
 - Monitoramento de uptime e ingestão de logs opcionais ficam desativados.
 - PostgreSQL usa `shared_buffers=96MB`, `work_mem=4MB`, `maintenance_work_mem=48MB`, `max_connections=20` e `max_locks_per_transaction=512`.
 - Redis é limitado a 96 MiB de dados em memória e usa AOF para persistir a fila. Não usa snapshots RDB.
