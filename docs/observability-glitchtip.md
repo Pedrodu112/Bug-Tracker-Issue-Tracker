@@ -38,23 +38,21 @@ Valide a configuração e suba os serviços:
 ```bash
 docker compose config
 docker compose pull
-docker compose up -d postgres redis
-docker compose run --rm migrate
-docker compose up -d web worker
-docker compose ps
+docker compose up -d
+docker compose ps -a
 ```
 
-A migração deve terminar com código de saída 0. Para acompanhar inicialização:
+O Compose inicia PostgreSQL e Redis, executa o serviço de migração e só depois libera Web e Worker. Confirme que o container `migrate` terminou com código 0 e que `web` e `worker` estão em execução:
 
 ```bash
-docker compose logs --tail=80 web worker
+docker compose logs --tail=80 migrate web worker
 ```
 
 Abra **http://localhost:8010** no navegador do Windows. Registre o usuário administrador, crie uma organização e um projeto com plataforma **JavaScript / Next.js**. Copie a DSN do projeto. Use exatamente a DSN exibida pelo GlitchTip; não invente nem altere a chave ou o ID do projeto.
 
 ## 2. Integrar o SDK ao Next.js
 
-No PowerShell, entre em `ppw_client` e instale a versão do SDK fixada no `package.json`:
+No PowerShell, entre em `ppw_client` e instale as dependências. Este comando também atualiza o `package-lock.json` para registrar o SDK recém-adicionado:
 
 ```powershell
 cd ppw_client
