@@ -8,34 +8,76 @@ x-glitchtip-environment: &glitchtip-environment
   EMAIL_URL: "consolemail://"
   DEFAULT_FROM_EMAIL: "${DEFAULT_FROM_EMAIL:-issueflow@localhost}"
   ENABLE_ORGANIZATION_CREATION: "true"
+  # Ajustes para notebook de 4 GB / CPU de dois núcleos.
+  VTASKS_CONCURRENCY: "1"
+  DATABASE_POOL_MAX_SIZE: "2"
+  GRANIAN_WORKERS: "1"
+  GLITCHTIP_ENABLE_UPTIME: "false"
+  GLITCHTIP_ENABLE_LOGS: "false"
+  LOG_LEVEL: "WARNING"
 
 services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - max_connections=20
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=48MB
+      - -c
+      - max_locks_per_transaction=512
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-glitchtip}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure_POSTGRES_PASSWORD_in_.env}
       POSTGRES_DB: ${POSTGRES_DB:-glitchtip}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    mem_limit: 640m
+    cpus: "0.65"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --save
+      - ""
+      - --maxmemory
+      - 96mb
+      - --maxmemory-policy
+      - noeviction
     volumes:
       - redis_data:/data
+    mem_limit: 128m
+    cpus: "0.15"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 3s
       retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
 
   migrate:
     image: glitchtip/glitchtip:6.2.6
@@ -47,6 +89,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    mem_limit: 384m
+    cpus: "0.50"
 
   web:
     image: glitchtip/glitchtip:6.2.6
@@ -54,23 +98,45 @@ services:
     command: ./bin/start.sh
     ports:
       - "127.0.0.1:8010:8000"
-    environment: *glitchtip-environment
+    environment:
+      <<: *glitchtip-environment
+      SKIP_INIT: "true"
     volumes:
       - uploads:/code/uploads
     depends_on:
       migrate:
         condition: service_completed_successfully
+    mem_limit: 512m
+    cpus: "0.75"
+    init: true
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
 
   worker:
     image: glitchtip/glitchtip:6.2.6
     restart: unless-stopped
     command: ./bin/run-worker.sh
-    environment: *glitchtip-environment
+    environment:
+      <<: *glitchtip-environment
+      SKIP_INIT: "true"
     volumes:
       - uploads:/code/uploads
     depends_on:
       migrate:
         condition: service_completed_successfully
+    mem_limit: 384m
+    cpus: "0.35"
+    init: true
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
 
 volumes:
   postgres_data:
