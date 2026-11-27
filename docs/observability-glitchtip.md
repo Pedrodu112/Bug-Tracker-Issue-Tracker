@@ -1,0 +1,133 @@
+# Observabilidade do IssueFlow com GlitchTip
+
+Esta documentação cobre a infraestrutura de telemetria, integração do Next.js App Router, Error Boundaries e cenários de validação do quarto trabalho.
+
+## Decisão de versão e portas
+
+O Compose usa GlitchTip **6.2.6**, PostgreSQL **17** e Redis **7**. A rubrica pede explicitamente serviços Web e Worker separados. O GlitchTip 7.0 (lançado em 9 de novembro de 2026) unificou servidor, worker e scheduler em um único processo; por isso, a versão 6.2.6 é a escolha compatível com o requisito de avaliação.
+
+A porta externa do GlitchTip é **8010**, não 8000: o backend NestJS do IssueFlow já usa `localhost:8000`. PostgreSQL e Redis não publicam portas no Windows; são acessíveis apenas pela rede interna do Compose.
+
+## 1. Subir GlitchTip no WSL 2
+
+No Ubuntu/WSL, entre na pasta `infra/glitchtip` do repositório. No computador utilizado na configuração atual, o caminho Windows pode ser acessado pelo WSL como:
+
+```bash
+cd /mnt/d/Documentos/Documents/VScode/Bug-Tracker-Issue-Tracker/infra/glitchtip
+```
+
+Se o repositório estiver em outro local, ajuste apenas o caminho.
+
+Crie o arquivo local de credenciais:
+
+```bash
+cp .env.example .env
+openssl rand -hex 32
+```
+
+Use o valor gerado como `SECRET_KEY`; defina também uma senha forte para `POSTGRES_PASSWORD` dentro de `.env`:
+
+```bash
+nano .env
+```
+
+Não versione nem compartilhe `.env`. O arquivo já é ignorado pelo Git.
+
+Valide a configuração e suba os serviços:
+
+```bash
+docker compose config
+docker compose pull
+docker compose up -d postgres redis
+docker compose run --rm migrate
+docker compose up -d web worker
+docker compose ps
+```
+
+A migração deve terminar com código de saída 0. Para acompanhar inicialização:
+
+```bash
+docker compose logs --tail=80 web worker
+```
+
+Abra **http://localhost:8010** no navegador do Windows. Registre o usuário administrador, crie uma organização e um projeto com plataforma **JavaScript / Next.js**. Copie a DSN do projeto. Use exatamente a DSN exibida pelo GlitchTip; não invente nem altere a chave ou o ID do projeto.
+
+## 2. Integrar o SDK ao Next.js
+
+No PowerShell, entre em `ppw_client` e instale a versão do SDK fixada no `package.json`:
+
+```powershell
+cd ppw_client
+npm.cmd install
+```
+
+O projeto usa Next.js 15.5.2. A inicialização do navegador segue a convenção `instrumentation-client.ts`, suportada pelas versões recentes do Next.js. A inicialização server/edge e a captura de falhas não tratadas em requisições ficam em `instrumentation.ts`.
+
+Crie `ppw_client/.env.local`:
+
+```dotenv
+NEXT_PUBLIC_GLITCHTIP_DSN=http://CHAVE_PUBLICA@localhost:8010/ID_DO_PROJETO
+ISSUEFLOW_ENABLE_ERROR_TESTS=true
+```
+
+Substitua o valor inteiro de `NEXT_PUBLIC_GLITCHTIP_DSN` pela DSN copiada do GlitchTip. A porta 8010 é intencional: a API NestJS usa a 8000. `.env.local` é ignorado pelo Git.
+
+Reinicie o Next.js após alterar o arquivo:
+
+```powershell
+npm.cmd run dev
+```
+
+## 3. Tratamento de erros implementado
+
+- `src/app/issues/error.tsx`: Error Boundary específico para a área de issues. Registra erros originados no cliente e oferece recuperação por `reset()`.
+- `src/app/global-error.tsx`: fallback crítico para erros no layout raiz. Define suas próprias tags `html` e `body`.
+- `instrumentation-client.ts`: inicializa o SDK no navegador.
+- `sentry.server.config.ts` e `sentry.edge.config.ts`: inicializam os runtimes servidor e Edge.
+- `instrumentation.ts`: carrega a configuração server/edge e exporta `Sentry.captureRequestError`, capturando erros não tratados em Server Components e Route Handlers.
+
+Erros server-side com `digest` são enviados pelo hook do servidor para preservar o stack trace original. A Error Boundary registra diretamente os erros de cliente, evitando duplicar eventos server-side já identificados por digest.
+
+## 4. Cenários de teste
+
+Com o frontend em execução e `ISSUEFLOW_ENABLE_ERROR_TESTS=true`, abra:
+
+**http://localhost:3000/issues/testes-erros**
+
+Há quatro disparadores locais:
+
+1. **Client-side:** força uma exceção durante a renderização React. A boundary de `/issues` deve exibir o fallback e o botão Tentar novamente.
+2. **Server Component:** navega para `?scenario=server` e lança uma exceção antes da renderização. O servidor envia o stack trace ao GlitchTip; a boundary apresenta o fallback.
+3. **Route Handler assíncrono:** faz uma requisição a `/api/monitoramento/falha`, que responde 500 de propósito. O hook `onRequestError` envia o erro server-side.
+4. **Layout raiz:** grava um cookie de teste e recarrega a aplicação. O layout lança uma exceção controlada e deve aparecer `global-error.tsx`. O botão de recuperação remove o cookie antes de chamar `reset()`.
+
+Os disparadores são exclusivamente para avaliação local. Não habilite `ISSUEFLOW_ENABLE_ERROR_TESTS` em produção.
+
+## 5. Evidências para entrega
+
+Capture evidências da execução real e salve em `docs/evidencias/`:
+
+- `issueflow-error-boundary.png`: fallback da Error Boundary depois do erro client-side.
+- `glitchtip-event-client.png`: evento client-side no projeto do GlitchTip, incluindo ambiente e stack trace.
+- `glitchtip-event-server.png`: evento do Server Component ou Route Handler com stack trace do servidor.
+- `issueflow-global-error.png`: fallback de `global-error.tsx`.
+
+No painel do GlitchTip, abra cada evento para mostrar exception, stack trace, ambiente e timestamp. Faça as capturas com o endereço do projeto visível quando possível.
+
+## 6. Diagnóstico e desligamento
+
+```bash
+docker compose ps
+docker compose logs --tail=100 web worker migrate
+docker compose stop
+```
+
+Para iniciar os serviços novamente:
+
+```bash
+docker compose start
+```
+
+`docker compose down` remove os containers e mantém os volumes. **Não use `docker compose down -v` durante a entrega**, pois isso apaga o banco de eventos e os dados do GlitchTip.
+
+Se a porta 8010 estiver ocupada, altere somente a porta externa em `compose.yaml` e o valor de `GLITCHTIP_DOMAIN` no `.env`; use a mesma porta na DSN. Não altere a porta interna 8000 do container.
