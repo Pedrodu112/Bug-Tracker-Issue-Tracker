@@ -129,3 +129,49 @@ docker compose start
 `docker compose down` remove os containers e mantém os volumes. **Não use `docker compose down -v` durante a entrega**, pois isso apaga o banco de eventos e os dados do GlitchTip.
 
 Se a porta 8010 estiver ocupada, altere somente a porta externa em `compose.yaml` e o valor de `GLITCHTIP_DOMAIN` no `.env`; use a mesma porta na DSN. Não altere a porta interna 8000 do container.
+
+
+## 7. Perfil de baixo consumo para o Sony Vaio
+
+O Compose foi dimensionado para o notebook de avaliação (4 GB de RAM reconhecidos pelo Linux, aproximadamente 2,7 GiB disponíveis antes de iniciar os containers e dois CPUs lógicos). Os limites abaixo são tetos, não reservas de memória:
+
+| Serviço | Limite de RAM | Limite de CPU |
+| --- | ---: | ---: |
+| PostgreSQL | 640 MiB | 0,65 CPU |
+| Redis | 128 MiB | 0,15 CPU |
+| GlitchTip Web | 512 MiB | 0,75 CPU |
+| GlitchTip Worker | 384 MiB | 0,35 CPU |
+| Migração | 384 MiB (somente durante a migração) | 0,50 CPU |
+
+O total máximo simultâneo dos quatro serviços permanentes é de 1.664 MiB. A migração é um container temporário e termina antes de Web e Worker iniciarem.
+
+Outras reduções aplicadas:
+- GlitchTip usa concorrência de tarefas 1, pool PostgreSQL de 2 conexões e um processo Web.
+- Monitoramento de uptime e ingestão de logs opcionais ficam desativados.
+- PostgreSQL usa `shared_buffers=96MB`, `work_mem=4MB`, `maintenance_work_mem=48MB`, `max_connections=20` e `max_locks_per_transaction=512`.
+- Redis é limitado a 96 MiB de dados em memória e usa AOF para persistir a fila. Não usa snapshots RDB.
+- Logs dos containers têm rotação de 5 MiB por arquivo, no máximo dois arquivos.
+- Não instalamos pgAdmin, Nginx, Docker Desktop ou ferramentas de observabilidade adicionais.
+
+Acompanhe o consumo real em outra janela:
+
+```bash
+docker stats --no-stream
+free -h
+```
+
+Durante a avaliação, não abra IDE, navegador pesado ou compilação Next.js no notebook servidor. Use o computador principal para desenvolver e abrir o painel GlitchTip. Quando terminar a validação, pare a pilha:
+
+```bash
+docker compose stop
+sudo systemctl stop docker
+```
+
+Para usar novamente:
+
+```bash
+sudo systemctl start docker
+docker compose start
+```
+
+Esses limites são um perfil inicial conservador, não um benchmark certificado. Se algum container reiniciar com `OOMKilled` ou atingir o limite continuamente, reajustaremos os limites a partir de `docker stats` e dos logs, sem aumentar tudo indiscriminadamente.
