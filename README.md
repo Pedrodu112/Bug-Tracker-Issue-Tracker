@@ -295,3 +295,15 @@ Na validação final de 13/11/2026, a issue #4 percorreu as seis transições at
 - `docs/ai-decisions.md`: desafio, prompt, resposta registrada, análise crítica e alterações aplicadas.
 
 O código deve ser revisado e compreendido pelos integrantes antes da defesa. O registro distingue o que foi implementado, as limitações e os pontos que ainda dependem de infraestrutura futura.
+
+
+## Observabilidade e tratamento de falhas (Quarto trabalho)
+
+O frontend Next.js envia exceções client-side e server-side para uma instância local do **GlitchTip** por meio do SDK compatível com Sentry. A infraestrutura Docker Compose e o procedimento de validação estão em [docs/observability-glitchtip.md](docs/observability-glitchtip.md).
+
+- Compose: `infra/glitchtip/compose.yaml` (PostgreSQL 17, Redis 7, GlitchTip Web, Worker e migração inicial).
+- A interface do GlitchTip é publicada em **http://localhost:8010**. A porta 8000 permanece reservada para a API NestJS do IssueFlow.
+- O painel de cenários controlados fica em **/issues/testes-erros**. Habilite-o apenas no ambiente local com `ISSUEFLOW_ENABLE_ERROR_TESTS=true`.
+- As evidências reais devem ser salvas em `docs/evidencias/`.
+
+A imagem GlitchTip 6.2.6 foi escolhida intencionalmente para manter Web e Worker separados, conforme a rubrica. O GlitchTip 7.0 unificou esses processos em um único serviço.
