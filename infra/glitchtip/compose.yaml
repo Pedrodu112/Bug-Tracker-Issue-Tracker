@@ -1,0 +1,78 @@
+name: issueflow-observability
+
+x-glitchtip-environment: &glitchtip-environment
+  DATABASE_URL: "postgresql://${POSTGRES_USER:-glitchtip}:${POSTGRES_PASSWORD:?Configure_POSTGRES_PASSWORD_in_.env}@postgres:5432/${POSTGRES_DB:-glitchtip}"
+  VALKEY_URL: "redis://redis:6379/0"
+  SECRET_KEY: "${SECRET_KEY:?Configure_SECRET_KEY_in_.env}"
+  GLITCHTIP_DOMAIN: "${GLITCHTIP_DOMAIN:-http://localhost:8010}"
+  EMAIL_URL: "consolemail://"
+  DEFAULT_FROM_EMAIL: "${DEFAULT_FROM_EMAIL:-issueflow@localhost}"
+  ENABLE_ORGANIZATION_CREATION: "true"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-glitchtip}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure_POSTGRES_PASSWORD_in_.env}
+      POSTGRES_DB: ${POSTGRES_DB:-glitchtip}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$${POSTGRES_USER} -d $$${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  migrate:
+    image: glitchtip/glitchtip:6.2.6
+    restart: "no"
+    command: ./bin/run-migrate.sh
+    environment: *glitchtip-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    image: glitchtip/glitchtip:6.2.6
+    restart: unless-stopped
+    command: ./bin/start.sh
+    ports:
+      - "127.0.0.1:8010:8000"
+    environment: *glitchtip-environment
+    volumes:
+      - uploads:/code/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    image: glitchtip/glitchtip:6.2.6
+    restart: unless-stopped
+    command: ./bin/run-worker.sh
+    environment: *glitchtip-environment
+    volumes:
+      - uploads:/code/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:
+  redis_data:
+  uploads:
