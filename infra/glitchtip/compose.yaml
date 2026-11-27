@@ -97,7 +97,7 @@ services:
     restart: unless-stopped
     command: ./bin/start.sh
     ports:
-      - "127.0.0.1:8010:8000"
+      - "0.0.0.0:8010:8000"
     environment:
       <<: *glitchtip-environment
       SKIP_INIT: "true"
