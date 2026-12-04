@@ -1,7 +1,8 @@
-import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, Matches } from 'class-validator';
-import { ISSUE_ACTIONS, ISSUE_ROLES, IssueAction, IssueRole } from '../domain/issue-transition';
+import { IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { ISSUE_ACTIONS, ISSUE_ROLES, IssueAction, IssueRole } from '../../../issues/domain/issue-transition';
 
-export class IssueTransitionDto {
+/** Contrato para uma transição explícita da máquina de estados. */
+export class TransitionIssueStatusCommand {
   @IsIn(ISSUE_ACTIONS)
   action!: IssueAction;
 

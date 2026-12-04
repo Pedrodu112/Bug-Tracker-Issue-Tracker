@@ -1,7 +1,8 @@
 import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
-import { ISSUE_PRIORITIES, ISSUE_TYPES, IssuePriority, IssueType } from '../issue.interface';
+import { ISSUE_PRIORITIES, ISSUE_TYPES, IssuePriority, IssueType } from '../../../issues/domain/issue';
 
-export class CreateIssueDto {
+/** Contrato de entrada para a intenção de negócio de criar uma issue. */
+export class CreateIssueCommand {
   @IsInt()
   @Min(1)
   projectId!: number;

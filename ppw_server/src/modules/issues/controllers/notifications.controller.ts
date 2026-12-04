@@ -1,5 +1,5 @@
 import { Controller, Get, Param } from '@nestjs/common';
-import { NotificationsUseCases } from './application/notifications.use-cases';
+import { NotificationsUseCases } from '../../../issues/application/notifications.use-cases';
 
 @Controller('notifications')
 export class NotificationsController {

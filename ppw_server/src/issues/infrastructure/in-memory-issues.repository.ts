@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Issue, IssueStatus } from '../domain/issue';
 import { IssueHistoryEntry, NewIssueHistoryEntry } from '../domain/issue-history';
-import { IssueHistoryRepository } from '../application/ports/issue-history.repository';
-import { IssueUpdateResult, IssuesRepository } from '../application/ports/issues.repository';
+import { IssueCommandsRepository, IssueUpdateResult } from '../../modules/issues/commands/issue-commands.repository';
+import { IssueQueriesRepository } from '../../modules/issues/queries/issue-queries.repository';
+import { IssueDetailsReadDto, IssueHistoryReadDto, IssueSummaryReadDto } from '../../modules/issues/dtos/issue-read.dto';
 
 @Injectable()
-export class InMemoryIssuesRepository implements IssuesRepository, IssueHistoryRepository {
+export class InMemoryIssuesRepository implements IssueCommandsRepository, IssueQueriesRepository {
   private issues: Issue[] = [
     { id: 1, projectId: 1, title: 'Corrigir botão de acesso', description: 'O botão não responde em telas pequenas.', type: 'BUG', priority: 'ALTA', status: 'TRIAGEM', assignee: 'Ana', createdAt: '2026-09-10T10:00:00.000Z', updatedAt: '2026-09-10T10:00:00.000Z', version: 1 },
     { id: 2, projectId: 1, title: 'Adicionar tela de perfil', description: 'Criar a primeira versão da tela de perfil.', type: 'FEATURE', priority: 'MEDIA', status: 'EM_DESENVOLVIMENTO', assignee: 'Carlos', acceptanceCriteria: 'O usuário deve conseguir criar e consultar o próprio perfil.', createdAt: '2026-09-11T10:00:00.000Z', updatedAt: '2026-09-12T10:00:00.000Z', version: 1 },
@@ -17,11 +18,16 @@ export class InMemoryIssuesRepository implements IssuesRepository, IssueHistoryR
   private history: IssueHistoryEntry[] = [];
   private nextHistoryId = 1;
 
-  async findAll(): Promise<Issue[]> {
+  async findForCommand(id: number): Promise<Issue | undefined> {
+    const issue = this.issues.find((item) => item.id === id);
+    return issue ? { ...issue } : undefined;
+  }
+
+  async listSummaries(): Promise<IssueSummaryReadDto[]> {
     return this.issues.map((issue) => ({ ...issue }));
   }
 
-  async findById(id: number): Promise<Issue | undefined> {
+  async findDetailsById(id: number): Promise<IssueDetailsReadDto | undefined> {
     const issue = this.issues.find((item) => item.id === id);
     return issue ? { ...issue } : undefined;
   }
@@ -34,90 +40,56 @@ export class InMemoryIssuesRepository implements IssuesRepository, IssueHistoryR
   }
 
   async update(
-    id: number,
-    expectedVersion: number,
+    id: number, expectedVersion: number,
     changes: Partial<Omit<Issue, 'id' | 'version' | 'createdAt' | 'updatedAt'>>,
   ): Promise<IssueUpdateResult> {
     const index = this.issues.findIndex((item) => item.id === id);
     if (index === -1) return { kind: 'not_found' };
-
     const current = this.issues[index];
-    if (current.version !== expectedVersion) {
-      return { kind: 'version_conflict', currentVersion: current.version };
-    }
-
-    const updated: Issue = {
-      ...current,
-      ...changes,
-      version: current.version + 1,
-      updatedAt: new Date().toISOString(),
-    };
+    if (current.version !== expectedVersion) return { kind: 'version_conflict', currentVersion: current.version };
+    const updated: Issue = { ...current, ...changes, version: current.version + 1, updatedAt: new Date().toISOString() };
     this.issues[index] = updated;
     return { kind: 'updated', issue: { ...updated } };
   }
 
-
-  /**
-   * Escreve o evento de auditoria e a nova versão no mesmo trecho síncrono
-   * do adaptador em memória. Isso evita interleaving dentro deste processo,
-   * mas não equivale a uma transação ACID de banco de dados.
-   */
   async transitionWithHistory(
-    id: number,
-    expectedVersion: number,
-    targetStatus: IssueStatus,
-    history: NewIssueHistoryEntry,
+    id: number, expectedVersion: number, targetStatus: IssueStatus, history: NewIssueHistoryEntry,
   ): Promise<IssueUpdateResult> {
     const index = this.issues.findIndex((item) => item.id === id);
     if (index === -1) return { kind: 'not_found' };
-
     const current = this.issues[index];
-    if (current.version !== expectedVersion) {
-      return { kind: 'version_conflict', currentVersion: current.version };
-    }
-
+    if (current.version !== expectedVersion) return { kind: 'version_conflict', currentVersion: current.version };
     const now = new Date().toISOString();
-    const updated: Issue = {
-      ...current,
-      status: targetStatus,
-      version: current.version + 1,
-      updatedAt: now,
-    };
-    const entry: IssueHistoryEntry = {
-      ...history,
-      id: this.nextHistoryId,
-      timestamp: now,
-      version: updated.version,
-    };
-
-    // O hook permite simular falha de escrita; antes dele nada é mutado.
+    const updated: Issue = { ...current, status: targetStatus, version: current.version + 1, updatedAt: now };
+    const entry: IssueHistoryEntry = { ...history, id: this.nextHistoryId, timestamp: now, version: updated.version };
     this.beforeAppendHistory();
     this.history.push(entry);
     this.nextHistoryId += 1;
     this.issues[index] = updated;
-
     return { kind: 'updated', issue: { ...updated } };
   }
 
-  protected beforeAppendHistory(): void {
-    // Ponto de extensão para adaptadores especializados e testes de falha.
-  }
+  protected beforeAppendHistory(): void {}
 
-  async findByIssueId(issueId: number): Promise<IssueHistoryEntry[]> {
+  async findHistoryByIssueId(issueId: number): Promise<IssueHistoryReadDto[]> {
     return this.history
       .filter((entry) => entry.issueId === issueId)
       .sort((a, b) => a.timestamp.localeCompare(b.timestamp) || a.id - b.id)
       .map((entry) => ({ ...entry }));
   }
 
-  async findAllHistory(): Promise<IssueHistoryEntry[]> {
+  async listAuditLog(): Promise<IssueHistoryReadDto[]> {
     return [...this.history]
       .sort((a, b) => a.timestamp.localeCompare(b.timestamp) || a.id - b.id)
       .map((entry) => ({ ...entry }));
   }
 
+  async hasHistory(id: number): Promise<boolean> {
+    return this.history.some((entry) => entry.issueId === id);
+  }
+
   async delete(id: number): Promise<boolean> {
-    if (this.history.some((entry) => entry.issueId === id)) return false;
+    if (await this.hasHistory(id)) return false;
     const before = this.issues.length;
     this.issues = this.issues.filter((item) => item.id !== id);
     return this.issues.length !== before;
