@@ -7,7 +7,9 @@ import { ListIssuesSummaryQuery } from '../list-issues-summary.query';
 export class ListIssuesSummaryHandler {
   constructor(@Inject(ISSUE_QUERIES_REPOSITORY) private readonly queries: IssueQueriesRepository) {}
 
-  execute(_query: ListIssuesSummaryQuery = {}): Promise<IssueSummaryReadDto[]> {
+  execute(query: ListIssuesSummaryQuery = {}): Promise<IssueSummaryReadDto[]> {
+    // O contrato está preparado para filtros futuros; a listagem atual não possui parâmetros.
+    void query;
     return this.queries.listSummaries();
   }
 }

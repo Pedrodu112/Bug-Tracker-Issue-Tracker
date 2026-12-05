@@ -7,7 +7,9 @@ import { ListIssuesAuditQuery } from '../list-issues-audit.query';
 export class ListIssuesAuditHandler {
   constructor(@Inject(ISSUE_QUERIES_REPOSITORY) private readonly queries: IssueQueriesRepository) {}
 
-  execute(_query: ListIssuesAuditQuery = {}): Promise<IssueHistoryReadDto[]> {
+  execute(query: ListIssuesAuditQuery = {}): Promise<IssueHistoryReadDto[]> {
+    // O contrato está preparado para filtros futuros; a listagem atual não possui parâmetros.
+    void query;
     return this.queries.listAuditLog();
   }
 }
