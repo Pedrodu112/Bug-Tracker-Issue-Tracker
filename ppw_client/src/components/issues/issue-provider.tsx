@@ -2,37 +2,38 @@
 
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import {
-  createIssue,
-  deleteIssue,
-  getIssues,
-  getProjects,
-  transitionIssue as sendIssueTransition,
-  updateIssue,
-} from '@/lib/api';
+  createIssueCommand,
+  deleteIssueCommand,
+  transitionIssueStatusCommand,
+  updateIssueDetailsCommand,
+} from '@/lib/commands/issues.commands';
+import { getIssueById, getIssues, getProjects } from '@/lib/queries/issues.queries';
 import { loadIssues, loadProjects, saveIssues, saveProjects } from '@/lib/storage';
-import { Issue, IssueInput, IssueTransitionCommand, Project } from '@/types/issue';
+import { IssueReadDto } from '@/types/issue-read.dto';
+import { CreateIssueCommand, TransitionIssueStatusCommand, UpdateIssueDetailsCommand } from '@/types/issue.commands';
+import { ProjectReadDto } from '@/types/issue';
 
 type Context = {
-  issues: Issue[];
-  projects: Project[];
+  issues: IssueReadDto[];
+  projects: ProjectReadDto[];
   loading: boolean;
   error: string;
-  addIssue: (data: IssueInput) => Promise<Issue>;
-  editIssue: (id: number, data: Partial<IssueInput>) => Promise<Issue>;
-  transitionIssue: (id: number, command: IssueTransitionCommand) => Promise<Issue>;
+  addIssue: (data: CreateIssueCommand) => Promise<IssueReadDto>;
+  editIssue: (id: number, data: UpdateIssueDetailsCommand) => Promise<IssueReadDto>;
+  transitionIssue: (id: number, command: TransitionIssueStatusCommand) => Promise<IssueReadDto>;
   removeIssue: (id: number) => Promise<void>;
 };
 
 const IssueContext = createContext<Context | null>(null);
 
 export function IssueProvider({ children }: { children: ReactNode }) {
-  const [issues, setIssues] = useState<Issue[]>([]);
-  const issuesRef = useRef<Issue[]>([]);
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [issues, setIssues] = useState<IssueReadDto[]>([]);
+  const issuesRef = useRef<IssueReadDto[]>([]);
+  const [projects, setProjects] = useState<ProjectReadDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  function replaceIssues(nextIssues: Issue[]) {
+  function replaceIssues(nextIssues: IssueReadDto[]) {
     issuesRef.current = nextIssues;
     setIssues(nextIssues);
     saveIssues(nextIssues);
@@ -79,32 +80,35 @@ export function IssueProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  async function addIssue(data: IssueInput) {
-    const issue = await createIssue(data);
+  async function addIssue(data: CreateIssueCommand) {
+    const receipt = await createIssueCommand(data);
+    const issue = await getIssueById(receipt.id);
     replaceIssues([...issuesRef.current, issue]);
     return issue;
   }
 
-  async function editIssue(id: number, data: Partial<IssueInput>) {
+  async function editIssue(id: number, data: Partial<CreateIssueCommand>) {
     const current = issuesRef.current.find((item) => item.id === id);
     if (!current) throw new Error('Issue não está carregada. Recarregue a página.');
-    const issue = await updateIssue(id, data, current.version);
+    const receipt = await updateIssueDetailsCommand(id, data, current.version);
+    const issue = await getIssueById(receipt.id);
     const updated = issuesRef.current.map((item) => (item.id === id ? issue : item));
     replaceIssues(updated);
     return issue;
   }
 
-  async function transitionIssue(id: number, command: IssueTransitionCommand) {
+  async function transitionIssue(id: number, command: TransitionIssueStatusCommand) {
     const current = issuesRef.current.find((item) => item.id === id);
     if (!current) throw new Error('Issue não está carregada. Recarregue a página.');
-    const issue = await sendIssueTransition(id, command, current.version);
+    const receipt = await transitionIssueStatusCommand(id, command, current.version);
+    const issue = await getIssueById(receipt.id);
     const updated = issuesRef.current.map((item) => (item.id === id ? issue : item));
     replaceIssues(updated);
     return issue;
   }
 
   async function removeIssue(id: number) {
-    await deleteIssue(id);
+    await deleteIssueCommand(id);
     replaceIssues(issuesRef.current.filter((item) => item.id !== id));
   }
 

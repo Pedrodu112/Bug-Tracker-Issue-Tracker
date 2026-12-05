@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { getAuditLog } from '@/lib/api';
-import { IssueHistoryEntry } from '@/types/issue';
+import { getAuditLog } from '@/lib/queries/issues.queries';
+import { IssueHistoryReadDto } from '@/types/issue';
 
 const statusLabels: Record<string, string> = {
   BACKLOG: 'Backlog',
@@ -16,7 +16,7 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function AuditPage() {
-  const [entries, setEntries] = useState<IssueHistoryEntry[]>([]);
+  const [entries, setEntries] = useState<IssueHistoryReadDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 

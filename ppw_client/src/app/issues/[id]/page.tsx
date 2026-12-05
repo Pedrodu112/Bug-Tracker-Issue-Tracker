@@ -4,16 +4,16 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { IssueForm } from '@/components/issues/issue-form';
 import { useIssues } from '@/components/issues/issue-provider';
-import { getAvailableIssueActions, getIssueHistory, getIssueSla } from '@/lib/api';
+import { getAvailableIssueActions, getIssueHistory, getIssueSla } from '@/lib/queries/issues.queries';
 import {
-  AvailableIssueAction,
+  AvailableIssueActionReadDto,
   ISSUE_ROLES,
-  IssueInput,
   IssueRole,
-  IssueHistoryEntry,
-  IssueSlaReport,
+  IssueHistoryReadDto,
+  IssueSlaReadDto,
   IssueSlaStatus,
 } from '@/types/issue';
+import { CreateIssueCommand } from '@/types/issue.commands';
 
 const slaLabels: Record<IssueSlaStatus, string> = {
   ON_TRACK: 'Dentro do prazo',
@@ -41,11 +41,11 @@ export default function IssueDetailsPage() {
   const [error, setError] = useState('');
   const [workflowError, setWorkflowError] = useState('');
   const [actorRole, setActorRole] = useState<IssueRole>('DEVELOPER');
-  const [availableActions, setAvailableActions] = useState<AvailableIssueAction[]>([]);
+  const [availableActions, setAvailableActions] = useState<AvailableIssueActionReadDto[]>([]);
   const [transitioning, setTransitioning] = useState(false);
   const [justification, setJustification] = useState('');
-  const [history, setHistory] = useState<IssueHistoryEntry[]>([]);
-  const [sla, setSla] = useState<IssueSlaReport | null>(null);
+  const [history, setHistory] = useState<IssueHistoryReadDto[]>([]);
+  const [sla, setSla] = useState<IssueSlaReadDto | null>(null);
   const [slaError, setSlaError] = useState('');
   const [historyError, setHistoryError] = useState('');
   const issue = issues.find((item) => item.id === Number(params.id));
@@ -112,7 +112,7 @@ export default function IssueDetailsPage() {
     };
   }, [issueId, issueVersion]);
 
-  async function submit(data: IssueInput) {
+  async function submit(data: CreateIssueCommand) {
     if (!issue) return;
     setSaving(true);
     setError('');

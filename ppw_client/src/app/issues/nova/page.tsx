@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { IssueForm } from '@/components/issues/issue-form';
 import { useIssues } from '@/components/issues/issue-provider';
-import { IssueInput } from '@/types/issue';
+import { CreateIssueCommand } from '@/types/issue.commands';
 
 export default function NewIssuePage() {
   const router = useRouter();
@@ -11,7 +11,7 @@ export default function NewIssuePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  async function submit(data: IssueInput) {
+  async function submit(data: CreateIssueCommand) {
     setSaving(true);
     setError('');
     try {

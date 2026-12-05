@@ -1,4 +1,5 @@
-import { Issue, Project } from '@/types/issue';
+import { ProjectReadDto } from '@/types/issue';
+import { IssueReadDto } from '@/types/issue-read.dto';
 
 const ISSUES_KEY = 'bug-tracker-issues';
 const PROJECTS_KEY = 'bug-tracker-projetos';
@@ -28,7 +29,7 @@ function save<T>(key: string, data: T[]) {
   }
 }
 
-export const loadIssues = () => load<Issue>(ISSUES_KEY);
-export const saveIssues = (issues: Issue[]) => save(ISSUES_KEY, issues);
-export const loadProjects = () => load<Project>(PROJECTS_KEY);
-export const saveProjects = (projects: Project[]) => save(PROJECTS_KEY, projects);
+export const loadIssues = () => load<IssueReadDto>(ISSUES_KEY);
+export const saveIssues = (issues: IssueReadDto[]) => save(ISSUES_KEY, issues);
+export const loadProjects = () => load<ProjectReadDto>(PROJECTS_KEY);
+export const saveProjects = (projects: ProjectReadDto[]) => save(PROJECTS_KEY, projects);

@@ -1,8 +1,10 @@
 'use client';
 import { FormEvent, useState } from 'react';
-import { DEVELOPERS, ISSUE_PRIORITIES, ISSUE_TYPES, Issue, IssueInput, Project } from '@/types/issue';
+import { DEVELOPERS, ISSUE_PRIORITIES, ISSUE_TYPES, ProjectReadDto } from '@/types/issue';
+import { IssueReadDto } from '@/types/issue-read.dto';
+import { CreateIssueCommand } from '@/types/issue.commands';
 
-const initial: IssueInput = {
+const initial: CreateIssueCommand = {
   projectId: 0,
   title: '',
   description: '',
@@ -18,12 +20,12 @@ export function IssueForm({
   onSubmit,
   saving,
 }: {
-  projects: Project[];
-  issue?: Issue;
-  onSubmit: (data: IssueInput) => Promise<void>;
+  projects: ProjectReadDto[];
+  issue?: IssueReadDto;
+  onSubmit: (data: CreateIssueCommand) => Promise<void>;
   saving: boolean;
 }) {
-  const [data, setData] = useState<IssueInput>(
+  const [data, setData] = useState<CreateIssueCommand>(
     issue
       ? {
           projectId: issue.projectId,
@@ -38,7 +40,7 @@ export function IssueForm({
   );
   const [error, setError] = useState('');
 
-  function change(field: keyof IssueInput, value: string) {
+  function change(field: keyof CreateIssueCommand, value: string) {
     setData((current) => ({ ...current, [field]: field === 'projectId' ? Number(value) : value }));
   }
 

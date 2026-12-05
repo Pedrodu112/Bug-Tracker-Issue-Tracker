@@ -1,22 +1,11 @@
 export const ISSUE_TYPES = ['BUG', 'FEATURE', 'TASK'] as const;
 export const ISSUE_PRIORITIES = ['BAIXA', 'MEDIA', 'ALTA', 'CRITICA'] as const;
 export const ISSUE_STATUSES = [
-  'BACKLOG',
-  'TRIAGEM',
-  'EM_DESENVOLVIMENTO',
-  'CODE_REVIEW',
-  'QA',
-  'PRONTO_PARA_DEPLOY',
-  'CONCLUIDO',
+  'BACKLOG', 'TRIAGEM', 'EM_DESENVOLVIMENTO', 'CODE_REVIEW', 'QA',
+  'PRONTO_PARA_DEPLOY', 'CONCLUIDO',
 ] as const;
 export const ISSUE_ROLES = [
-  'REPORTER',
-  'TRIAGER',
-  'DEVELOPER',
-  'REVIEWER',
-  'QA',
-  'RELEASE_MANAGER',
-  'ADMIN',
+  'REPORTER', 'TRIAGER', 'DEVELOPER', 'REVIEWER', 'QA', 'RELEASE_MANAGER', 'ADMIN',
 ] as const;
 
 export const DEVELOPERS = ['Não atribuído', 'Ana', 'Carlos', 'João', 'Pedro'];
@@ -35,48 +24,25 @@ export type IssueAction =
   | 'APROVAR_QA'
   | 'LIBERAR_DEPLOY';
 
-export interface Project {
+/** DTO de leitura do módulo de projetos. */
+export interface ProjectReadDto {
   id: number;
   name: string;
   description: string;
 }
 
-export interface Issue {
-  id: number;
-  version: number;
-  projectId: number;
-  title: string;
-  description: string;
-  type: IssueType;
-  priority: IssuePriority;
-  status: IssueStatus;
-  assignee: string;
-  acceptanceCriteria?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-// Status é controlado exclusivamente pelas ações da FSM, nunca pelo CRUD genérico.
-export type IssueInput = Omit<Issue, 'id' | 'version' | 'createdAt' | 'updatedAt' | 'status'>;
-
-export interface AvailableIssueAction {
+/** Projeção de leitura das ações permitidas para o estado atual da issue. */
+export interface AvailableIssueActionReadDto {
   action: IssueAction;
   label: string;
   targetStatus: IssueStatus;
   requiresJustification: boolean;
 }
 
-export interface IssueTransitionCommand {
-  action: IssueAction;
-  actorId: string;
-  actorRole: IssueRole;
-  justification?: string;
-}
-
-
-export interface IssueHistoryEntry {
+export interface IssueHistoryReadDto {
   id: number;
   issueId: number;
+  issueTitle?: string;
   action: IssueAction;
   previousStatus: IssueStatus;
   newStatus: IssueStatus;
@@ -89,7 +55,7 @@ export interface IssueHistoryEntry {
 
 export type IssueNotificationType = 'MENTION' | 'STATUS_CHANGED' | 'ASSIGNED';
 
-export interface IssueNotification {
+export interface IssueNotificationReadDto {
   id: number;
   recipientId: string;
   issueId: number;
@@ -106,7 +72,7 @@ export type IssueSlaStatus =
   | 'COMPLETED_ON_TIME'
   | 'COMPLETED_LATE';
 
-export interface IssueSlaReport {
+export interface IssueSlaReadDto {
   issueId: number;
   priority: IssuePriority;
   slaHours: number;

@@ -3,8 +3,8 @@ import { Test } from '@nestjs/testing';
 import { AddressInfo } from 'node:net';
 import { AppModule } from '../app/app.module';
 import { PrismaService } from '../database/prisma.service';
-import { ISSUES_REPOSITORY } from './application/ports/issues.repository';
-import { ISSUE_HISTORY_REPOSITORY } from './application/ports/issue-history.repository';
+import { ISSUE_COMMANDS_REPOSITORY } from '../modules/issues/commands/issue-commands.repository';
+import { ISSUE_QUERIES_REPOSITORY } from '../modules/issues/queries/issue-queries.repository';
 import { ISSUE_NOTIFICATION_REPOSITORY } from './application/ports/issue-notification.repository';
 import { PROJECTS_REPOSITORY } from '../projects/application/ports/projects.repository';
 import { InMemoryIssuesRepository } from './infrastructure/in-memory-issues.repository';
@@ -19,8 +19,8 @@ describe('Issues HTTP API', () => {
     const memoryIssues = new InMemoryIssuesRepository();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService).useValue({})
-      .overrideProvider(ISSUES_REPOSITORY).useValue(memoryIssues)
-      .overrideProvider(ISSUE_HISTORY_REPOSITORY).useValue(memoryIssues)
+      .overrideProvider(ISSUE_COMMANDS_REPOSITORY).useValue(memoryIssues)
+      .overrideProvider(ISSUE_QUERIES_REPOSITORY).useValue(memoryIssues)
       .overrideProvider(ISSUE_NOTIFICATION_REPOSITORY).useValue(new InMemoryIssueNotificationsRepository())
       .overrideProvider(PROJECTS_REPOSITORY).useValue(new InMemoryProjectsRepository())
       .compile();
@@ -53,10 +53,12 @@ describe('Issues HTTP API', () => {
       }),
     });
     expect(createdResponse.status).toBe(201);
-    const created = (await createdResponse.json()) as { id: number; title: string; status: string; projectId: number; version: number };
+    const created = (await createdResponse.json()) as { id: number };
     expect(created.id).toBeGreaterThan(0);
-    expect(created.status).toBe('BACKLOG');
-    expect(created.projectId).toBe(1);
+    const createdDetailsResponse = await fetch(`${baseUrl}/issues/${created.id}`);
+    const createdDetails = (await createdDetailsResponse.json()) as { id: number; title: string; status: string; projectId: number; version: number };
+    expect(createdDetails.status).toBe('BACKLOG');
+    expect(createdDetails.projectId).toBe(1);
 
     const slaResponse = await fetch(`${baseUrl}/issues/${created.id}/sla`);
     expect(slaResponse.status).toBe(200);
@@ -70,11 +72,13 @@ describe('Issues HTTP API', () => {
 
     const updateResponse = await fetch(`${baseUrl}/issues/${created.id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'If-Match': '"' + created.version + '"' },
+      headers: { 'Content-Type': 'application/json', 'If-Match': '"' + createdDetails.version + '"' },
       body: JSON.stringify({ title: 'Título alterado pelo teste' }),
     });
     expect(updateResponse.status).toBe(200);
-    const updated = (await updateResponse.json()) as { title: string; status: string; version: number };
+    expect((await updateResponse.json()) as { id: number }).toMatchObject({ id: created.id });
+    const updatedResponse = await fetch(`${baseUrl}/issues/${created.id}`);
+    const updated = (await updatedResponse.json()) as { title: string; status: string; version: number };
     expect(updated.title).toBe('Título alterado pelo teste');
     expect(updated.status).toBe('BACKLOG');
 
@@ -107,7 +111,9 @@ describe('Issues HTTP API', () => {
         body: JSON.stringify({ action: action.action, actorId: action.actorId, actorRole: action.actorRole }),
       });
       expect(response.status).toBe(201);
-      const transitioned = (await response.json()) as { status: string; version: number };
+      expect((await response.json()) as { id: number }).toMatchObject({ id: created.id });
+      const latestResponse = await fetch(`${baseUrl}/issues/${created.id}`);
+      const transitioned = (await latestResponse.json()) as { status: string; version: number };
       expect(transitioned.status).toBe(action.expected);
       currentVersion = transitioned.version;
     }

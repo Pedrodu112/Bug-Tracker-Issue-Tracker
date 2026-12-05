@@ -1,8 +1,8 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { getIssueNotifications } from '@/lib/api';
-import { IssueNotification } from '@/types/issue';
+import { getIssueNotificationReadDtos } from '@/lib/queries/issues.queries';
+import { IssueNotificationReadDto } from '@/types/issue';
 
 const notificationLabels = {
   MENTION: 'Menção',
@@ -13,7 +13,7 @@ const notificationLabels = {
 export default function NotificationsPage() {
   const [recipientId, setRecipientId] = useState('ana');
   const [requestedRecipient, setRequestedRecipient] = useState('ana');
-  const [notifications, setNotifications] = useState<IssueNotification[]>([]);
+  const [notifications, setNotifications] = useState<IssueNotificationReadDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -22,7 +22,7 @@ export default function NotificationsPage() {
     setLoading(true);
     setError('');
 
-    getIssueNotifications(requestedRecipient)
+    getIssueNotificationReadDtos(requestedRecipient)
       .then((items) => {
         if (active) setNotifications(items);
       })
