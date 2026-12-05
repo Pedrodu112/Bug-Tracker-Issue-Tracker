@@ -6,6 +6,7 @@ on:
       - main
       - codex/clean-architecture-crud
       - feat/complex-issue-workflow
+      - refactor/cqrs
   pull_request:
     branches:
       - main

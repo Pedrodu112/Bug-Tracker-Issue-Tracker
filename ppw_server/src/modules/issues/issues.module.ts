@@ -5,7 +5,8 @@ import { IssueNotificationObserver } from '../../issues/application/events/issue
 import { ISSUE_EVENT_PUBLISHER } from '../../issues/domain/issue-event';
 import { PrismaIssueCommandsRepository } from '../../issues/infrastructure/prisma-issue-commands.repository';
 import { PrismaIssueQueriesRepository } from '../../issues/infrastructure/prisma-issue-queries.repository';
-import { PrismaIssueNotificationsRepository } from '../../issues/infrastructure/prisma-issue-notifications.repository';
+import { PrismaIssueNotificationCommandsRepository } from '../../issues/infrastructure/prisma-issue-notification-commands.repository';
+import { PrismaIssueNotificationQueriesRepository } from '../../issues/infrastructure/prisma-issue-notification-queries.repository';
 import { ISSUE_NOTIFICATION_COMMANDS_REPOSITORY } from './commands/issue-notification-commands.repository';
 import { ISSUE_NOTIFICATION_QUERIES_REPOSITORY } from './queries/issue-notification-queries.repository';
 import { ListIssueNotificationsHandler } from './queries/handlers/list-issue-notifications.handler';
@@ -42,9 +43,16 @@ import { NotificationsController } from './controllers/notifications.controller'
     { provide: ISSUE_COMMANDS_REPOSITORY, useExisting: PrismaIssueCommandsRepository },
     PrismaIssueQueriesRepository,
     { provide: ISSUE_QUERIES_REPOSITORY, useExisting: PrismaIssueQueriesRepository },
-    PrismaIssueNotificationsRepository,
-    { provide: ISSUE_NOTIFICATION_COMMANDS_REPOSITORY, useExisting: PrismaIssueNotificationsRepository },
-    { provide: ISSUE_NOTIFICATION_QUERIES_REPOSITORY, useExisting: PrismaIssueNotificationsRepository },
+    PrismaIssueNotificationCommandsRepository,
+    {
+      provide: ISSUE_NOTIFICATION_COMMANDS_REPOSITORY,
+      useExisting: PrismaIssueNotificationCommandsRepository,
+    },
+    PrismaIssueNotificationQueriesRepository,
+    {
+      provide: ISSUE_NOTIFICATION_QUERIES_REPOSITORY,
+      useExisting: PrismaIssueNotificationQueriesRepository,
+    },
     IssueEventBus,
     { provide: ISSUE_EVENT_PUBLISHER, useExisting: IssueEventBus },
     IssueNotificationObserver,
