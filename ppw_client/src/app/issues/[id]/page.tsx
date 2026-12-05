@@ -127,7 +127,7 @@ export default function IssueDetailsPage() {
     }
   }
 
-  async function executeAction(action: AvailableIssueAction) {
+  async function executeAction(action: AvailableIssueActionReadDto) {
     if (!issue) return;
     if (action.requiresJustification && justification.trim().length < 10) {
       setWorkflowError('Esta ação exige uma justificativa de pelo menos 10 caracteres.');

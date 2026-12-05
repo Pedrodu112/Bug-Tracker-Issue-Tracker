@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { IssueType } from '../../../../issues/domain/issue';
-import { AvailableIssueAction, ISSUE_ROLES, IssueRole } from '../../../../issues/domain/issue-transition';
+import { ISSUE_ROLES, IssueRole } from '../../../../issues/domain/issue-transition';
+import { AvailableIssueActionReadDto } from '../../dtos/issue-read.dto';
 import { IssueTransitionPolicyRegistry } from '../../../../issues/application/workflow/issue-transition-policy.registry';
 import { IssueTransitionGuards } from '../../../../issues/application/workflow/issue-transition.guards';
 import { IssueStateRegistry } from '../../../../issues/application/workflow/issue-state.registry';
@@ -15,7 +16,7 @@ export class GetAvailableIssueActionsHandler {
 
   constructor(@Inject(ISSUE_QUERIES_REPOSITORY) private readonly queries: IssueQueriesRepository) {}
 
-  async execute(query: GetAvailableIssueActionsQuery): Promise<AvailableIssueAction[]> {
+  async execute(query: GetAvailableIssueActionsQuery): Promise<AvailableIssueActionReadDto[]> {
     if (!ISSUE_ROLES.some((candidate) => candidate === query.actorRole)) {
       throw new BadRequestException('Perfil de usuário inválido.');
     }

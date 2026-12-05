@@ -93,9 +93,10 @@ ppw_client/
   src/lib/                # API HTTP e cache local
   src/types/              # Contratos TypeScript
 ppw_server/
-  src/issues/domain/      # Issue, estados, eventos, auditoria e SLA
-  src/issues/application/ # Casos de uso, portas, State e Observer
-  src/issues/infrastructure/ # Adaptadores Prisma para issues, auditoria e notificações
+  src/modules/issues/     # Commands, Queries, handlers, DTOs e controllers do módulo principal
+  src/issues/domain/      # Agregado Issue, estados, eventos, auditoria e SLA
+  src/issues/application/ # Observer e políticas/state machine de domínio
+  src/issues/infrastructure/ # Adaptadores Prisma separados para escrita e leitura
   src/projects/           # Consulta de projetos via Prisma
   prisma/                 # Schema, migrações e seed
   src/database/           # Configuração compartilhada do Prisma
@@ -295,3 +296,51 @@ Na validação final de 13/11/2026, a issue #4 percorreu as seis transições at
 - `docs/ai-decisions.md`: desafio, prompt, resposta registrada, análise crítica e alterações aplicadas.
 
 O código deve ser revisado e compreendido pelos integrantes antes da defesa. O registro distingue o que foi implementado, as limitações e os pontos que ainda dependem de infraestrutura futura.
+
+
+## CQRS — módulo principal de Issues
+
+O módulo principal foi organizado por intenção de uso. A camada de aplicação fica em
+`ppw_server/src/modules/issues`, enquanto o domínio, a FSM e os adaptadores de persistência
+reutilizados permanecem em `ppw_server/src/issues`.
+
+- **Commands:** `commands/*.command.ts` define contratos de entrada; `commands/handlers/*.handler.ts`
+  valida invariantes e executa mutações. `CreateIssueHandler`, `UpdateIssueDetailsHandler`,
+  `TransitionIssueStatusHandler` e `DeleteIssueHandler` retornam somente o ID afetado ou
+  `void`. Nenhum comando devolve a entidade persistida.
+- **Queries:** `queries/*.query.ts` descreve parâmetros; `queries/handlers/*.handler.ts`
+  executa consultas sem alterar estado nem publicar eventos. O repositório de leitura seleciona
+  explicitamente os campos e os transforma em DTOs de projeção, como
+  `IssueSummaryReadDto`, `IssueHistoryReadDto` e `IssueNotificationReadDto`.
+- **Persistência:** `PrismaIssueCommandsRepository` atende a porta de escrita;
+  `PrismaIssueQueriesRepository` atende somente à porta de leitura. As consultas não expõem
+  registros Prisma diretamente.
+- **Frontend:** `ppw_client/src/lib/commands/issues.commands.ts` contém apenas POST/PATCH/DELETE;
+  `ppw_client/src/lib/queries/issues.queries.ts` contém apenas GET. Após um comando, o frontend
+  recebe o identificador e consulta novamente a projeção atualizada.
+
+### Fluxo de escrita (Command)
+
+```mermaid
+flowchart LR
+  A["Next.js: intenção do usuário"] --> B["Controller"]
+  B --> C["Create / Update / Transition / Delete Command"]
+  C --> D["Command Handler"]
+  D --> E["Invariantes e regras de domínio"]
+  E --> F["IssueCommandsRepository"]
+  F --> G[("PostgreSQL")]
+  D --> H["Resposta: ID ou void"]
+```
+
+### Fluxo de leitura (Query)
+
+```mermaid
+flowchart LR
+  A["Next.js: necessidade da tela"] --> B["Controller"]
+  B --> C["Query (filtros/ID)"]
+  C --> D["Query Handler"]
+  D --> E["IssueQueriesRepository"]
+  E --> F[("PostgreSQL")]
+  F --> G["Projeção / Read DTO"]
+  G --> H["Next.js"]
+```

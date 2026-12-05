@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { getIssueNotificationReadDtos } from '@/lib/queries/issues.queries';
+import { getIssueNotifications } from '@/lib/queries/issues.queries';
 import { IssueNotificationReadDto } from '@/types/issue';
 
 const notificationLabels = {
@@ -22,7 +22,7 @@ export default function NotificationsPage() {
     setLoading(true);
     setError('');
 
-    getIssueNotificationReadDtos(requestedRecipient)
+    getIssueNotifications(requestedRecipient)
       .then((items) => {
         if (active) setNotifications(items);
       })

@@ -1,2 +1,2 @@
 /** Consulta de listagem; não carrega intenção de escrita. */
-export interface ListIssuesSummaryQuery {}
+export type ListIssuesSummaryQuery = Readonly<Record<string, never>>;

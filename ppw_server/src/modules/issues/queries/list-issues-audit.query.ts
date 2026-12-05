@@ -1,2 +1,2 @@
 /** Consulta global e somente leitura do histórico de transições. */
-export interface ListIssuesAuditQuery {}
+export type ListIssuesAuditQuery = Readonly<Record<string, never>>;

@@ -20,6 +20,13 @@ export interface IssueSummaryReadDto {
 export type IssueDetailsReadDto = IssueSummaryReadDto;
 export type IssueSlaReadDto = IssueSlaReport;
 
+export interface AvailableIssueActionReadDto {
+  action: IssueAction;
+  label: string;
+  targetStatus: IssueStatus;
+  requiresJustification: boolean;
+}
+
 export interface IssueHistoryReadDto {
   id: number;
   issueId: number;

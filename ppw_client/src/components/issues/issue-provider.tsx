@@ -87,7 +87,7 @@ export function IssueProvider({ children }: { children: ReactNode }) {
     return issue;
   }
 
-  async function editIssue(id: number, data: Partial<CreateIssueCommand>) {
+  async function editIssue(id: number, data: UpdateIssueDetailsCommand) {
     const current = issuesRef.current.find((item) => item.id === id);
     if (!current) throw new Error('Issue não está carregada. Recarregue a página.');
     const receipt = await updateIssueDetailsCommand(id, data, current.version);

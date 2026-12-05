@@ -5,9 +5,9 @@ import {
   NewIssueNotification,
 } from '../../domain/issue-notification';
 import {
-  ISSUE_NOTIFICATION_REPOSITORY,
-  IssueNotificationRepository,
-} from '../ports/issue-notification.repository';
+  ISSUE_NOTIFICATION_COMMANDS_REPOSITORY,
+  IssueNotificationCommandsRepository,
+} from '../../../modules/issues/commands/issue-notification-commands.repository';
 import { IssueEventBus } from './issue-event-bus';
 
 /**
@@ -18,8 +18,8 @@ import { IssueEventBus } from './issue-event-bus';
 export class IssueNotificationObserver implements OnModuleInit {
   constructor(
     private readonly eventBus: IssueEventBus,
-    @Inject(ISSUE_NOTIFICATION_REPOSITORY)
-    private readonly notifications: IssueNotificationRepository,
+    @Inject(ISSUE_NOTIFICATION_COMMANDS_REPOSITORY)
+    private readonly notifications: IssueNotificationCommandsRepository,
   ) {}
 
   onModuleInit(): void {

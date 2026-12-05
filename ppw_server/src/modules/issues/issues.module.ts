@@ -3,11 +3,12 @@ import { ProjectsModule } from '../../projects/projects.module';
 import { IssueEventBus } from '../../issues/application/events/issue-event-bus';
 import { IssueNotificationObserver } from '../../issues/application/events/issue-notification.observer';
 import { ISSUE_EVENT_PUBLISHER } from '../../issues/domain/issue-event';
-import { ISSUE_NOTIFICATION_REPOSITORY } from '../../issues/application/ports/issue-notification.repository';
 import { PrismaIssueCommandsRepository } from '../../issues/infrastructure/prisma-issue-commands.repository';
 import { PrismaIssueQueriesRepository } from '../../issues/infrastructure/prisma-issue-queries.repository';
 import { PrismaIssueNotificationsRepository } from '../../issues/infrastructure/prisma-issue-notifications.repository';
-import { NotificationsUseCases } from '../../issues/application/notifications.use-cases';
+import { ISSUE_NOTIFICATION_COMMANDS_REPOSITORY } from './commands/issue-notification-commands.repository';
+import { ISSUE_NOTIFICATION_QUERIES_REPOSITORY } from './queries/issue-notification-queries.repository';
+import { ListIssueNotificationsHandler } from './queries/handlers/list-issue-notifications.handler';
 import { ISSUE_COMMANDS_REPOSITORY } from './commands/issue-commands.repository';
 import { ISSUE_QUERIES_REPOSITORY } from './queries/issue-queries.repository';
 import { CreateIssueHandler } from './commands/handlers/create-issue.handler';
@@ -42,11 +43,12 @@ import { NotificationsController } from './controllers/notifications.controller'
     PrismaIssueQueriesRepository,
     { provide: ISSUE_QUERIES_REPOSITORY, useExisting: PrismaIssueQueriesRepository },
     PrismaIssueNotificationsRepository,
-    { provide: ISSUE_NOTIFICATION_REPOSITORY, useExisting: PrismaIssueNotificationsRepository },
+    { provide: ISSUE_NOTIFICATION_COMMANDS_REPOSITORY, useExisting: PrismaIssueNotificationsRepository },
+    { provide: ISSUE_NOTIFICATION_QUERIES_REPOSITORY, useExisting: PrismaIssueNotificationsRepository },
     IssueEventBus,
     { provide: ISSUE_EVENT_PUBLISHER, useExisting: IssueEventBus },
     IssueNotificationObserver,
-    NotificationsUseCases,
+    ListIssueNotificationsHandler,
   ],
 })
 export class IssuesModule {}

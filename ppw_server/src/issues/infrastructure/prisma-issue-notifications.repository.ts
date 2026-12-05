@@ -1,30 +1,40 @@
 import { Injectable } from '@nestjs/common';
-import type { IssueNotification as PrismaNotificationRecord } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
-import { IssueNotification, NewIssueNotification } from '../domain/issue-notification';
-import { IssueNotificationRepository } from '../application/ports/issue-notification.repository';
+import { NewIssueNotification } from '../domain/issue-notification';
+import { IssueNotificationReadDto } from '../../modules/issues/dtos/issue-read.dto';
+import { IssueNotificationCommandsRepository } from '../../modules/issues/commands/issue-notification-commands.repository';
+import { IssueNotificationQueriesRepository } from '../../modules/issues/queries/issue-notification-queries.repository';
 
 @Injectable()
-export class PrismaIssueNotificationsRepository implements IssueNotificationRepository {
+export class PrismaIssueNotificationsRepository
+  implements IssueNotificationCommandsRepository, IssueNotificationQueriesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createMany(items: NewIssueNotification[]): Promise<IssueNotification[]> {
-    if (items.length === 0) return [];
-    const records = await this.prisma.$transaction(
+  async createMany(items: NewIssueNotification[]): Promise<void> {
+    if (items.length === 0) return;
+    await this.prisma.$transaction(
       items.map((item) => this.prisma.issueNotification.create({ data: item })),
     );
-    return records.map((record) => this.toDomain(record));
   }
 
-  async findByRecipient(recipientId: string): Promise<IssueNotification[]> {
+  async findByRecipient(recipientId: string): Promise<IssueNotificationReadDto[]> {
     const records = await this.prisma.issueNotification.findMany({
       where: { recipientId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, recipientId: true, issueId: true, type: true, message: true, createdAt: true, read: true },
     });
-    return records.map((record) => this.toDomain(record));
+    return records.map((record) => this.toReadDto(record));
   }
 
-  private toDomain(record: PrismaNotificationRecord): IssueNotification {
+  private toReadDto(record: {
+    id: number;
+    recipientId: string;
+    issueId: number;
+    type: IssueNotificationReadDto['type'];
+    message: string;
+    createdAt: Date;
+    read: boolean;
+  }): IssueNotificationReadDto {
     return {
       id: record.id,
       recipientId: record.recipientId,

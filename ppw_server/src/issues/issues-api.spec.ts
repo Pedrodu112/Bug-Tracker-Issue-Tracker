@@ -5,7 +5,8 @@ import { AppModule } from '../app/app.module';
 import { PrismaService } from '../database/prisma.service';
 import { ISSUE_COMMANDS_REPOSITORY } from '../modules/issues/commands/issue-commands.repository';
 import { ISSUE_QUERIES_REPOSITORY } from '../modules/issues/queries/issue-queries.repository';
-import { ISSUE_NOTIFICATION_REPOSITORY } from './application/ports/issue-notification.repository';
+import { ISSUE_NOTIFICATION_COMMANDS_REPOSITORY } from '../modules/issues/commands/issue-notification-commands.repository';
+import { ISSUE_NOTIFICATION_QUERIES_REPOSITORY } from '../modules/issues/queries/issue-notification-queries.repository';
 import { PROJECTS_REPOSITORY } from '../projects/application/ports/projects.repository';
 import { InMemoryIssuesRepository } from './infrastructure/in-memory-issues.repository';
 import { InMemoryIssueNotificationsRepository } from './infrastructure/in-memory-issue-notifications.repository';
@@ -17,11 +18,13 @@ describe('Issues HTTP API', () => {
 
   beforeAll(async () => {
     const memoryIssues = new InMemoryIssuesRepository();
+    const memoryNotifications = new InMemoryIssueNotificationsRepository();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService).useValue({})
       .overrideProvider(ISSUE_COMMANDS_REPOSITORY).useValue(memoryIssues)
       .overrideProvider(ISSUE_QUERIES_REPOSITORY).useValue(memoryIssues)
-      .overrideProvider(ISSUE_NOTIFICATION_REPOSITORY).useValue(new InMemoryIssueNotificationsRepository())
+      .overrideProvider(ISSUE_NOTIFICATION_COMMANDS_REPOSITORY).useValue(memoryNotifications)
+      .overrideProvider(ISSUE_NOTIFICATION_QUERIES_REPOSITORY).useValue(memoryNotifications)
       .overrideProvider(PROJECTS_REPOSITORY).useValue(new InMemoryProjectsRepository())
       .compile();
     app = moduleRef.createNestApplication();
@@ -166,7 +169,7 @@ describe('Issues HTTP API', () => {
       }),
     });
     expect(createResponse.status).toBe(201);
-    const issue = (await createResponse.json()) as { id: number; version: number };
+    const issue = (await createResponse.json()) as { id: number };
 
     const mentionResponse = await fetch(`${baseUrl}/notifications/qa-tester`);
     expect(mentionResponse.status).toBe(200);
@@ -362,7 +365,7 @@ describe('Issues HTTP API', () => {
       }),
     });
     expect(createResponse.status).toBe(201);
-    const created = (await createResponse.json()) as { id: number; version: number };
+    const created = (await createResponse.json()) as { id: number };
 
     const [editResponse, transitionResponse] = await Promise.all([
       fetch(baseUrl + '/issues/' + created.id, {

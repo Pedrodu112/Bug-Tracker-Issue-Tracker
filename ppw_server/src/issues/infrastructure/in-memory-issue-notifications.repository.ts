@@ -1,13 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { IssueNotification, NewIssueNotification } from '../domain/issue-notification';
-import { IssueNotificationRepository } from '../application/ports/issue-notification.repository';
+import { NewIssueNotification } from '../domain/issue-notification';
+import { IssueNotificationReadDto } from '../../modules/issues/dtos/issue-read.dto';
+import { IssueNotificationCommandsRepository } from '../../modules/issues/commands/issue-notification-commands.repository';
+import { IssueNotificationQueriesRepository } from '../../modules/issues/queries/issue-notification-queries.repository';
 
 @Injectable()
-export class InMemoryIssueNotificationsRepository implements IssueNotificationRepository {
-  private notifications: IssueNotification[] = [];
+export class InMemoryIssueNotificationsRepository
+  implements IssueNotificationCommandsRepository, IssueNotificationQueriesRepository {
+  private notifications: IssueNotificationReadDto[] = [];
   private nextId = 1;
 
-  async createMany(items: NewIssueNotification[]): Promise<IssueNotification[]> {
+  async createMany(items: NewIssueNotification[]): Promise<void> {
     const created = items.map((item) => ({
       ...item,
       id: this.nextId++,
@@ -15,10 +18,9 @@ export class InMemoryIssueNotificationsRepository implements IssueNotificationRe
       read: false,
     }));
     this.notifications.push(...created);
-    return created.map((notification) => ({ ...notification }));
   }
 
-  async findByRecipient(recipientId: string): Promise<IssueNotification[]> {
+  async findByRecipient(recipientId: string): Promise<IssueNotificationReadDto[]> {
     return this.notifications
       .filter((notification) => notification.recipientId === recipientId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)

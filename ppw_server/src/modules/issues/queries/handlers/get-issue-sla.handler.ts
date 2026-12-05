@@ -1,5 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { calculateIssueSla, IssueSlaReport } from '../../../../issues/domain/issue-sla';
+import { calculateIssueSla } from '../../../../issues/domain/issue-sla';
+import { IssueSlaReadDto } from '../../dtos/issue-read.dto';
 import { ISSUE_QUERIES_REPOSITORY, IssueQueriesRepository } from '../issue-queries.repository';
 import { GetIssueSlaQuery } from '../get-issue-sla.query';
 
@@ -7,7 +8,7 @@ import { GetIssueSlaQuery } from '../get-issue-sla.query';
 export class GetIssueSlaHandler {
   constructor(@Inject(ISSUE_QUERIES_REPOSITORY) private readonly queries: IssueQueriesRepository) {}
 
-  async execute(query: GetIssueSlaQuery): Promise<IssueSlaReport> {
+  async execute(query: GetIssueSlaQuery): Promise<IssueSlaReadDto> {
     const issue = await this.queries.findDetailsById(query.issueId);
     if (!issue) throw new NotFoundException('Issue não encontrada.');
     if (issue.status !== 'CONCLUIDO') return calculateIssueSla(issue);
